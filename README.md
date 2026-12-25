@@ -50,8 +50,9 @@ aws cloudformation deploy --stack-name cicd-demo-pipeline --template-file cfn/02
 ```
 **Authorize koneksi GitHub (manual, sekali):**
 1. Console > **Developer Tools > Settings > Connections**.
-2. Pilih `cicd-demo-github` (status *Pending*), **Update pending connection**, ikuti login dan install GitHub App.
-3. Status jadi *Available*.
+2. Pilih `cicd-demo-github` (status *Pending*), **Update pending connection**.
+3. Klik **Install a new app**, pilih akun GitHub pemilik repo, lalu di **Repository access** pilih repo demo ini. **Authorize saja tidak cukup**: tanpa instalasi ini, push tidak akan memicu pipeline.
+4. Status jadi *Available*. Cek di `https://github.com/settings/installations`: **AWS Connector for GitHub** harus muncul di *Installed GitHub Apps*.
 
 Eksekusi pertama pipeline gagal di Source karena koneksi belum aktif. Itu normal. Setelah koneksi *Available*, buka **CodePipeline > cicd-demo > Release change**.
 
@@ -90,6 +91,7 @@ Mengosongkan bucket artifact, menghapus stack pipeline, stack infra, lalu repo E
 | Gejala | Solusi |
 |---|---|
 | Stack infra gagal "image not found" | Langkah 2 belum selesai atau region berbeda |
+| Push tidak memicu pipeline (padahal *Release change* jalan) | AWS Connector for GitHub belum ter-install di akun/repo (hanya authorized). Deploy ulang stack pipeline dengan `ConnectionName=cicd-demo-github-2`, lalu ulangi langkah install di atas |
 | Pipeline gagal di Source | Koneksi GitHub masih *Pending*. Authorize, lalu *Release change* |
 | Build gagal `Cannot connect to the Docker daemon` | Project CodeBuild harus `PrivilegedMode: true` (sudah di template) |
 | Update stack infra tidak mengganti image | Setelah pipeline jalan, task definition dikelola pipeline. Jangan update stack infra untuk ganti image |
