@@ -36,7 +36,7 @@ func newMux() *http.ServeMux {
 			http.NotFound(w, r)
 			return
 		}
-		fmt.Fprintf(w, "Halo from CI/CD demo | version=%s | instance=%s\n", version, instance())
+		fmt.Fprintf(w, "Hello from CI/CD demo | version=%s | instance=%s\n", version, instance())
 	})
 	return mux
 }
