@@ -1,0 +1,33 @@
+version: 0.2
+# Dijalankan oleh CodeBuild. Variabel AWS_ACCOUNT_ID dan ECR_REPO datang dari project CodeBuild.
+env:
+  variables:
+    CONTAINER_NAME: app
+phases:
+  pre_build:
+    commands:
+      - REGISTRY=${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com
+      - IMAGE_REPO=${REGISTRY}/${ECR_REPO}
+      # Tag = isi file VERSION + 7 karakter commit, jadi tiap commit punya tag (dan versi tampilan) sendiri
+      - IMAGE_TAG=$(cat VERSION)-$(echo ${CODEBUILD_RESOLVED_SOURCE_VERSION} | cut -c1-7)
+      - aws ecr get-login-password | docker login --username AWS --password-stdin ${REGISTRY}
+      # 1) TEST (stage "test" di Dockerfile) - gagal di sini = pipeline berhenti, image tidak dibuat
+      - docker build --target test --build-arg VERSION=${IMAGE_TAG} app
+  build:
+    commands:
+      # 2) BUILD + PUSH ke ECR. Tag di ECR immutable: jika tag sudah ada (build ulang commit yang sama), push dilewati.
+      - docker build --build-arg VERSION=${IMAGE_TAG} -t ${IMAGE_REPO}:${IMAGE_TAG} app
+      - |
+        if aws ecr describe-images --repository-name ${ECR_REPO} --image-ids imageTag=${IMAGE_TAG} >/dev/null 2>&1; then
+          echo "Tag ${IMAGE_TAG} sudah ada di ECR, push dilewati"
+        else
+          docker push ${IMAGE_REPO}:${IMAGE_TAG}
+        fi
+  post_build:
+    commands:
+      # 3) File yang dibaca aksi deploy ECS: container mana pakai image apa
+      - printf '[{"name":"%s","imageUri":"%s"}]' "${CONTAINER_NAME}" "${IMAGE_REPO}:${IMAGE_TAG}" > imagedefinitions.json
+      - cat imagedefinitions.json
+artifacts:
+  files:
+    - imagedefinitions.json
