@@ -7,25 +7,25 @@ git push → [CodePipeline] Source (GitHub) → Build (CodeBuild: test, build, p
                           → Approve (manual) → Deploy (ECS rolling update)
 ```
 
-> Demo ini belum saya jalankan langsung di akun AWS (saya tidak punya akses). Yang sudah dicek: unit test lulus dan template CloudFormation lulus `cfn-lint` (perubahan terbaru juga belum dijalankan di akun AWS). Lakukan dry-run satu kali di akun sandbox sebelum kelas.
+> **Status uji:** demo ini sudah berhasil dijalankan di akun AWS pada **26 Desember 2026**. AWS, GitHub, dan tool yang dipakai (CodePipeline, CodeBuild, ECS, AWS CLI, GitHub App) terus berubah, jadi jika ada pembaruan, kemungkinan langkah atau template di sini perlu disesuaikan. Lakukan dry-run satu kali di akun sandbox sebelum kelas.
 
 ## Prasyarat
 - Akun AWS **sandbox** dengan akses admin. Region **Singapore (`ap-southeast-1`)**.
-- Akun GitHub dan repo kosong untuk demo ini (contoh: `cicd-demo-aws`).
+- Akun GitHub dan repo kosong untuk demo ini (`<owner>` = username/organisasi GitHub, `<repo>` = nama repo kamu).
 - Semua perintah di **AWS CloudShell** (Docker sudah tersedia).
 - Biaya: 1 ALB + 2 task Fargate kecil. Murah jika dihapus di hari yang sama. Jangan dibiarkan menyala.
 
 ## Langkah 1: Taruh kode di GitHub (sekali)
 ```bash
 git init -b main && git add -A && git commit -m "initial"
-git remote add origin https://github.com/<owner>/cicd-demo-aws.git
+git remote add origin https://github.com/<owner>/<repo>.git
 git push -u origin main
 ```
 
 ## Langkah 2: Bootstrap ECR + image awal (±3 menit)
 Service ECS butuh image yang sudah ada saat pertama dibuat. Script juga membuat repo ECR dengan tag **immutable** (tidak bisa ditimpa) dan lifecycle policy (simpan 10 image terakhir).
 ```bash
-git clone https://github.com/<owner>/cicd-demo-aws.git && cd cicd-demo-aws
+git clone https://github.com/<owner>/<repo>.git && cd <repo>
 export AWS_REGION=ap-southeast-1
 ./scripts/bootstrap.sh
 ```
@@ -46,11 +46,11 @@ Aplikasi sudah hidup **sebelum** ada pipeline.
 ## Langkah 4: Pasang pipeline (±2 menit)
 ```bash
 aws cloudformation deploy --stack-name cicd-demo-pipeline --template-file cfn/02-pipeline.yaml \
-  --capabilities CAPABILITY_IAM --parameter-overrides GitHubRepo=<owner>/cicd-demo-aws
+  --capabilities CAPABILITY_IAM --parameter-overrides GitHubRepo=<owner>/<repo>
 ```
 **Authorize koneksi GitHub (manual, sekali):**
 1. Console > **Developer Tools > Settings > Connections**.
-2. Pilih `cicd-demo-github` (status *Pending*), **Update pending connection**.
+2. Pilih `cicd-demo-github-2` (status *Pending*), **Update pending connection**.
 3. Klik **Install a new app**, pilih akun GitHub pemilik repo, lalu di **Repository access** pilih repo demo ini. **Authorize saja tidak cukup**: tanpa instalasi ini, push tidak akan memicu pipeline.
 4. Status jadi *Available*. Cek di `https://github.com/settings/installations`: **AWS Connector for GitHub** harus muncul di *Installed GitHub Apps*.
 
@@ -91,7 +91,7 @@ Mengosongkan bucket artifact, menghapus stack pipeline, stack infra, lalu repo E
 | Gejala | Solusi |
 |---|---|
 | Stack infra gagal "image not found" | Langkah 2 belum selesai atau region berbeda |
-| Push tidak memicu pipeline (padahal *Release change* jalan) | AWS Connector for GitHub belum ter-install di akun/repo (hanya authorized). Deploy ulang stack pipeline dengan `ConnectionName=cicd-demo-github-2`, lalu ulangi langkah install di atas |
+| Push tidak memicu pipeline (padahal *Release change* jalan) | AWS Connector for GitHub belum ter-install di akun/repo (hanya authorized). Deploy ulang stack pipeline dengan `ConnectionName=<nama-baru>` (mis. `cicd-demo-github-3`), lalu ulangi langkah install di atas |
 | Pipeline gagal di Source | Koneksi GitHub masih *Pending*. Authorize, lalu *Release change* |
 | Build gagal `Cannot connect to the Docker daemon` | Project CodeBuild harus `PrivilegedMode: true` (sudah di template) |
 | Update stack infra tidak mengganti image | Setelah pipeline jalan, task definition dikelola pipeline. Jangan update stack infra untuk ganti image |

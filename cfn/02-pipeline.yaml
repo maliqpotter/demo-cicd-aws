@@ -4,14 +4,14 @@ Description: CI/CD demo - CodePipeline (GitHub) -> CodeBuild -> Approval -> ECS
 Parameters:
   GitHubRepo:
     Type: String
-    Description: Repo GitHub berisi kode ini, format owner/repo (contoh maliqpotter/cicd-demo-aws)
+    Description: Repo GitHub berisi kode ini, format <owner>/<repo>
   Branch:
     Type: String
     Default: main
   ConnectionName:
     Type: String
-    Default: cicd-demo-github
-    Description: Ganti nama (mis. cicd-demo-github-2) untuk memaksa pembuatan koneksi baru
+    Default: cicd-demo-github-2
+    Description: Nama koneksi GitHub. Ganti nama (mis. cicd-demo-github-3) untuk memaksa pembuatan koneksi baru
   EcrRepoName:
     Type: String
     Default: cicd-demo
